@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Main Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #main-view {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 15px;
+        }
+
+        .signout-btn {
+            width: auto;
+            background: #dc3545;
+            padding: 8px 15px;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .card {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        /* --- OWNER PANEL STYLES --- */
+        #owner-panel {
+            display: none;
+            background: #1a2634;
+            border: 1px solid #007bff;
+        }
+
+        .input-box {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 6px;
+        }
+
+        .create-btn {
+            padding: 10px;
+            background: #28a745;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .error {
+            color: #ff4d4d;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .success {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* --- GALLERY STYLES --- */
+        .gallery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .add-photo-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Horizontal Scrolling Container */
+        .gallery-container {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            scroll-snap-type: x mandatory;
+        }
+
+        /* Custom scrollbar for mobile */
+        .gallery-container::-webkit-scrollbar {
+            height: 6px;
+        }
+        .gallery-container::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 10px;
+        }
+
+        /* Portrait Rectangle Card */
+        .photo-card {
+            min-width: 150px;
+            height: 220px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            border: 1px solid #333;
+            position: relative;
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .empty-gallery {
+            color: #888;
+            font-size: 14px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-view">
+        <header>
+            <h1 id="welcome-text">Welcome!</h1>
+            <button class="signout-btn" onclick="signOut()">Sign Out</button>
+        </header>
+
+        <main>
+            <!-- OWNER CONTROL PANEL -->
+            <div id="owner-panel" class="card">
+                <h3 style="margin-top: 0; color: #007bff;">👑 Owner Control Panel</h3>
+                <p style="font-size: 14px; color: #ccc;">Add accounts for your friends here:</p>
+                
+                <div class="input-box">
+                    <input type="text" id="new-user" placeholder="New Friend's Name">
+                </div>
+                <div class="input-box">
+                    <input type="text" id="new-pass" placeholder="Assign Password">
+                </div>
+                <button class="create-btn" onclick="createAccount()">Create Account</button>
+                <div id="owner-msg"></div>
+            </div>
+
+            <!-- PHOTO GALLERY SECTION -->
+            <div class="card">
+                <div class="gallery-header">
+                    <h2 style="margin: 0;">📸 Group Memories</h2>
+                    <button class="add-photo-btn" onclick="document.getElementById('photo-input').click()">+ Add</button>
+                    <!-- Hidden file picker -->
+                    <input type="file" id="photo-input" accept="image/*" style="display: none;" onchange="uploadPhoto(event)">
+                </div>
+
+                <!-- Side-by-Side Portrait Row -->
+                <div class="gallery-container" id="gallery">
+                    <p id="no-photos-msg" class="empty-gallery">No photos added yet. Tap "+ Add" to upload one!</p>
+                </div>
+            </div>
+
+            <!-- MAIN PAGE STATUS -->
+            <div class="card">
+                <h2>Group Hub</h2>
+                <p style="font-size: 18px; color: #ffc107;"><strong>Status:</strong> Currently on process...</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Security Check
+        if (localStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "index.html";
+        } else {
+            const role = localStorage.getItem("userRole");
+            const user = localStorage.getItem("currentUser") || "Friend";
+            
+            document.getElementById("welcome-text").innerText = "Welcome, " + user + "!";
+
+            if (role === "owner") {
+                document.getElementById("owner-panel").style.display = "block";
+            }
+
+            // Load saved photos on startup
+            loadGallery();
+        }
+
+        // Account logic
+        function getAccounts() {
+            return JSON.parse(localStorage.getItem("friendAccounts")) || {};
+        }
+
+        function saveAccounts(accounts) {
+            localStorage.setItem("friendAccounts", JSON.stringify(accounts));
+        }
+
+        function createAccount() {
+            const newU = document.getElementById("new-user").value.trim();
+            const newP = document.getElementById("new-pass").value.trim();
+            const ownerMsg = document.getElementById("owner-msg");
+
+            if (!newU || !newP) {
+                ownerMsg.className = "error";
+                ownerMsg.innerText = "Fill in both fields!";
+                return;
+            }
+
+            const accounts = getAccounts();
+            accounts[newU] = newP;
+            saveAccounts(accounts);
+
+            ownerMsg.className = "success";
+            ownerMsg.innerText = `Account created for "${newU}"!`;
+            
+            document.getElementById("new-user").value = "";
+            document.getElementById("new-pass").value = "";
+        }
+
+        // --- GALLERY LOGIC ---
+        function getPhotos() {
+            return JSON.parse(localStorage.getItem("groupPhotos")) || [];
+        }
+
+        function loadGallery() {
+            const photos = getPhotos();
+            const gallery = document.getElementById("gallery");
+            
+            if (photos.length > 0) {
+                gallery.innerHTML = "";
+                photos.forEach(src => {
+                    const card = document.createElement("div");
+                    card.className = "photo-card";
+                    card.innerHTML = `<img src="${src}" alt="Memory">`;
+                    gallery.appendChild(card);
+                });
+            }
+        }
+
+        function uploadPhoto(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const photoSrc = e.target.result;
+                const photos = getPhotos();
+                photos.push(photoSrc);
+                
+                try {
+                    localStorage.setItem("groupPhotos", JSON.stringify(photos));
+                    loadGallery();
+                } catch (err) {
+                    alert("Image file size is too big for local storage! Try a smaller image.");
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function signOut() {
+            localStorage.removeItem("isLoggedIn");
+            localStorage.removeItem("userRole");
+            localStorage.removeItem("currentUser");
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>
